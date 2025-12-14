@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 ULTIMATE INVASION APOCALYPSE v2.0 - FULL UPGRADE 🌌</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle, #000011 0%, #000000 100%);
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            height: 100vh;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            border: 5px solid #00ffff;
+            box-shadow: 0 0 120px #00ffff, inset 0 0 50px rgba(0,255,255,0.1);
+            width: 100vw;
+            height: 100vh;
+            max-width: 1400px;
+            max-height: 900px;
+        }
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            text-shadow: 0 0 15px #00ffff;
+            z-index: 100;
+        }
+        .title {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 26px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px #00ff88;
+            font-weight: bold;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px #00ff88); }
+            to { filter: drop-shadow(0 0 30px #ff00ff); }
+        }
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+        .mobile-btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            font-size: 22px;
+            color: #000;
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            box-shadow: 0 0 25px #00ffff;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+        .mobile-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 35px #ff00ff;
+        }
+        .victory {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 52px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px #ff00ff;
+            display: none;
+            z-index: 200;
+            text-align: center;
+            animation: victoryPulse 1s ease-in-out infinite;
+        }
+        @keyframes victoryPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <div class="title">👑 Created by 𝔸𝕕𝕙𝕪𝕒𝕟 𝕊𝕒𝕣𝕥𝕙𝕒𝕜 👑</div>
+    
+    <div class="hud">
+        <div>⭐ SCORE: <span id="score">0</span> | ❤️ LIVES: <span id="lives">10</span></div>
+        <div>👾 ENEMIES: <span id="enemies">0</span> | 💀 KILLS: <span id="kills">0</span></div>
+        <div>✨ PARTICLES: <span id="particles">0</span> | ⚡ LEVEL: <span id="level">1</span></div>
+    </div>
+    
+    <div class="victory" id="victory">
+        🎉 ULTIMATE VICTORY! 🎉<br>
+        <span style="font-size: 28px;">1000+ KILLS ACHIEVED! 🔥</span>
+    </div>
+
+    <div class="mobile-controls">
+        <button class="mobile-btn" ontouchstart="game.keys['ArrowLeft']=true;" ontouchend="game.keys['ArrowLeft']=false;">←</button>
+        <button class="mobile-btn" ontouchstart="game.keys['ArrowUp']=true;" ontouchend="game.keys['ArrowUp']=false;">↑</button>
+        <button class="mobile-btn" ontouchstart="game.keys['ArrowDown']=true;" ontouchend="game.keys['ArrowDown']=false;">↓</button>
+        <button class="mobile-btn" ontouchstart="game.keys['ArrowRight']=true;" ontouchend="game.keys['ArrowRight']=false;">→</button>
+        <button class="mobile-btn" ontouchstart="shootMobile();" style="background: linear-gradient(45deg, #ff4444, #ffaa00);">💥</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        // ULTIMATE v2.0 ENGINE - FULL UPGRADE
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // RESPONSIVE RESIZE
+        function resizeCanvas() {
+            const maxW = 1400, maxH = 900;
+            const aspect = maxW / maxH;
+            let w = window.innerWidth;
+            let h = window.innerHeight;
+            
+            if(w / h > aspect) {
+                canvas.width = h * aspect;
+                canvas.height = h;
+            } else {
+                canvas.width = w;
+                canvas.height = w / aspect;
+            }
+            canvas.style.width = canvas.width + 'px';
+            canvas.style.height = canvas.height + 'px';
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // UPGRADED GAME STATE
+        let game = {
+            score: 0, lives: 10, level: 1, enemies: 0, kills: 0,
+            ship: {x: 0, y: 0, vx: 0, vy: 0, angle: 0, shield: 0, powerLevel: 1},
+            keys: {}, particles: [], bullets: [], enemies: [], powerups: [],
+            running: true, time: 0, spawnTimer: 0, shake: 0, combo: 0
+        };
+
+        // ADVANCED PARTICLE SYSTEM v2
+        class HyperParticles {
+            constructor() { this.list = []; }
+            explode(x, y, count=80, colors=['#ffaa00','#ffff00','#ff6600','#00ff88']) {
+                for(let c of colors) for(let i=0; i<count/4; i++) {
+                    this.list.push({
+                        x, y, vx: (Math.random()-0.5)*25, vy: (Math.random()-0.5)*25 - 3,
+                        life: 1, size: 2+Math.random()*6, color: c, decay: 0.025,
+                        glow: 20+Math.random()*20
+                    });
+                }
+            }
+            createPowerup(x, y, type) {
+                this.list.push({
+                    x, y, vx: (Math.random()-0.5)*3, vy: 2,
+                    life: 1, size: 8, color: type === 'shield' ? '#00ffff' : '#ff00ff',
+                    decay: 0.01, type: type, glow: 30, rot: 0
+                });
+            }
+            update() {
+                for(let i=this.list.length-1; i>=0; i--) {
+                    let p = this.list[i];
+                    p.x += p.vx *= 0.96;
+                    p.y += p.vy += 0.08;
+                    p.life -= p.decay;
+                    p.rot += 0.1;
+                    if(p.life <= 0) this.list.splice(i,1);
+                }
+            }
+            render() {
+                document.getElementById('particles').textContent = this.list.length;
+                for(let p of this.list) {
+                    let a = p.life*p.life;
+                    ctx.save();
+                    ctx.globalAlpha = a;
+                    ctx.shadowColor = ctx.fillStyle = p.color;
+                    ctx.shadowBlur = p.glow * a;
+                    ctx.translate(p.x, p.y);
+                    if(p.rot) ctx.rotate(p.rot);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size*a, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+        const particles = new HyperParticles();
+
+        // ENEMY CLASS v2 - Multiple types
+        class Enemy {
+            constructor(type = 0) {
+                this.type = type;
+                this.x = Math.random()*canvas.width;
+                this.y = -60;
+                this.vy = 1.2 + type*0.5 + Math.random()*1.5;
+                this.size = 18 + type*8 + Math.random()*20;
+                this.color = type === 0 ? `hsl(${Math.random()*60+300},70%,50%)` :
+                            type === 1 ? '#ff4444' : '#ffaa00';
+                this.rotation = 0;
+                this.spin = (Math.random()-0.5)*0.2;
+                this.shootTimer = 0;
+            }
+            update() {
+                this.y += this.vy;
+                this.x += Math.sin(game.time*0.015 + this.x*0.01)*2;
+                this.rotation += this.spin;
+                this.shootTimer++;
+                
+                // Boss enemies shoot back
+                if(this.type > 0 && this.shootTimer > 120 && Math.random() < 0.1) {
+                    game.bullets.push({
+                        x: this.x, y: this.y,
+                        vx: (game.ship.x - this.x)*0.1, vy: 3,
+                        enemyBullet: true
+                    });
+                    this.shootTimer = 0;
+                }
+                
+                return this.y < canvas.height + 50;
+            }
+            render() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 25;
+                
+                if(this.type > 1) { // Boss glow
+                    ctx.shadowBlur = 40;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size/2+10, 0, Math.PI*2);
+                    ctx.stroke();
+                }
+                
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+                ctx.restore();
+            }
+            explode() {
+                particles.explode(this.x, this.y, 100 + this.type*50);
+                game.score += 100 * (1 + this.type);
+                game.kills++;
+                game.combo++;
+                
+                if(Math.random() < 0.2) particles.createPowerup(this.x, this.y, 'shield');
+                if(game.combo > 5) game.score += game.combo * 50; // Combo bonus
+            }
+        }
+
+        // INPUT SYSTEM v2
+        document.addEventListener('keydown', e => game.keys[e.code] = true);
+        document.addEventListener('keyup', e => game.keys[e.code] = false);
+        canvas.addEventListener('touchstart', handleTouch, {passive: false});
+        canvas.addEventListener('touchmove', handleTouch, {passive: false});
+        canvas.addEventListener('touchend', handleTouch, {passive: false});
+
+        function handleTouch(e) {
+            e.preventDefault();
+            if(e.touches.length > 0) {
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.touches[0].clientX - rect.left) / rect.width * canvas.width;
+                const y = (e.touches[0].clientY - rect.top) / rect.height * canvas.height;
+                if(y < canvas.height * 0.3) shootMobile();
+            }
+        }
+
+        function shootMobile() {
+            game.keys['Space'] = true;
+            setTimeout(() => game.keys['Space'] = false, 50);
+        }
+
+        // MAIN UPDATE v2 - SUPERSPEED SHIP + LEVEL SYSTEM
+        function update() {
+            if(!game.running) return;
+            game.time += 0.016;
+            game.shake *= 0.9;
+            
+            // ULTRA FAST SHIP (0.8 accel!)
+            let s = game.ship;
+            let accel = 0.8;
+            s.angle = 0;
+            if(game.keys['ArrowLeft'] || game.keys['KeyA']) { 
+                s.vx -= accel; s.angle = -0.4;
+            }
+            if(game.keys['ArrowRight'] || game.keys['KeyD']) { 
+                s.vx += accel; s.angle = 0.4;
+            }
+            if(game.keys['ArrowUp'] || game.keys['KeyW']) s.vy -= accel;
+            if(game.keys['ArrowDown'] || game.keys['KeyS']) s.vy += accel;
+            
+            // Multi-shot powerup
+            let shots = game.powerLevel > 2 ? 3 : 1;
+            if(game.keys['Space']) {
+                for(let i = 0; i < shots; i++) {
+                    let spread = (i - (shots-1)/2) * 0.3;
+                    game.bullets.push({
+                        x: s.x + Math.sin(s.angle)*30, y: s.y-30,
+                        vx: s.vx*0.2 + Math.sin(s.angle + spread)*18,
+                        vy: s.vy*0.2 - 15,
+                        power: game.powerLevel
+                    });
+                }
+                game.keys['Space'] = false;
+            }
+            
+            s.vx *= 0.85; s.vy *= 0.85;
+            s.x = (s.x + s.vx + canvas.width*2) % (canvas.width*2) - canvas.width;
+            s.y = Math.max(40, Math.min(canvas.height-70, s.y + s.vy));
+            s.shield = Math.max(0, s.shield - 1);
+
+            // Bullets + Enemy bullets
+            for(let i=game.bullets.length-1; i>=0; i--) {
+                let b = game.bullets[i];
+                b.x += b.vx; b.y += b.vy;
+                if(b.y < -50 || b.x < -50 || b.x > canvas.width+50 || b.y > canvas.height+50) {
+                    game.bullets.splice(i,1);
+                }
+            }
+            
+            // PROGRESSIVE SPAWN (Level based)
+            let spawnRate = 2.2 - game.level * 0.1;
+            game.spawnTimer += 0.016;
+            if(game.spawnTimer > spawnRate) {
+                let enemyType = game.level > 5 ? 1 : game.level > 10 ? 2 : 0;
+                game.enemies.push(new Enemy(enemyType));
+                game.spawnTimer = 0;
+            }
+            
+            // Enemy updates + collisions
+            for(let i=game.enemies.length-1; i>=0; i--) {
+                let e = game.enemies[i];
+                if(!e.update()) {
+                    game.enemies.splice(i,1);
+                    if(game.ship.shield <= 0) {
+                        game.lives--;
+                        game.shake = 20;
+                        document.getElementById('lives').textContent = game.lives;
+                    }
+                    continue;
+                }
+                
+                // Bullet vs Enemy
+                for(let j=game.bullets.length-1; j>=0; j--) {
+                    let b = game.bullets[j];
+                    if(!b.enemyBullet) {
+                        let dx = b.x - e.x, dy = b.y - e.y;
+                        if(dx*dx + dy*dy < e.size*e.size) {
+                            e.explode();
+                            game.bullets.splice(j,1);
+                            game.enemies.splice(i,1);
+                            break;
+                        }
+                    }
+                }
+                
+                // Enemy bullet vs Ship
+                if(game.ship.shield <= 0) {
+                    for(let j=game.bullets.length-1; j>=0; j--) {
+                        let b = game.bullets[j];
+                        if(b.enemyBullet) {
+                            let dx = b.x - s.x, dy = b.y - s.y;
+                            if(dx*dx + dy*dy < 800) {
+                                game.bullets.splice(j,1);
+                                game.lives--;
+                                game.shake = 15;
+                                document.getElementById('lives').textContent = game.lives;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Powerup collection
+            for(let i=game.particles.length-1; i>=0; i--) {
+                let p = game.particles[i];
+                if(p.type && Math.hypot(p.x - s.x, p.y - s.y) < 40) {
+                    if(p.type === 'shield') {
+                        game.ship.shield = 180;
+                        particles.explode(s.x, s.y, 30, ['#00ffff']);
+                    }
+                    game.particles.splice(i,1);
+                }
+            }
+            
+            // Level progression
+            if(game.score > game.level * 5000) {
+                game.level++;
+                document.getElementById('level').textContent = game.level;
+                particles.explode(canvas.width/2, 100, 100, ['#00ff88']);
+            }
+            
+            // Game over
+            if(game.lives <= 0) {
+                game.running = false;
+                setTimeout(() => {
+                    alert(`GAME OVER!\nFinal Score: ${game.score}\nLevel Reached: ${game.level}\nKills: ${game.kills}`);
+                    location.reload();
+                }, 500);
+            }
+            
+            particles.update();
+        }
+
+        // UPGRADED RENDER v2
+        function render() {
+            // Screen shake
+            if(game.shake > 0) {
+                ctx.save();
+                ctx.translate(
+                    (Math.random()-0.5)*game.shake*3,
+                    (Math.random()-0.5)*game.shake*3
+                );
+            }
+            
+            ctx.fillStyle = 'rgba(0,0,15,0.14)';
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            
+            // Enhanced starfield
+            ctx.fillStyle = '#fff';
+            for(let i=0; i<600; i++) {
+                let x = (i*37.3 + game.time*80 + game.score*0.01) % canvas.width;
+                let y = (i*73.1 + game.time*20) % canvas.height;
+                ctx.globalAlpha = 0.6 + Math.sin(game.time*2 + i)*0.3;
+                ctx.fillRect(x, y, 1.2 + game.level*0.1, 1.2 + game.level*0.1);
+            }
+            
+            // Shield effect
+            if(game.ship.shield > 0) {
+                let alpha = game.ship.shield / 180;
+                ctx.strokeStyle = `rgba(0,255,255,${alpha})`;
+                ctx.lineWidth = 4;
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 50 * alpha;
+                ctx.beginPath();
+                ctx.arc(game.ship.x, game.ship.y, 45, 0, Math.PI*2);
+                ctx.stroke();
+            }
+            
+            // Ship v2
+            ctx.save();
+            ctx.translate(game.ship.x, game.ship.y);
+            ctx.rotate(game.ship.angle);
+            let gradient = ctx.createLinearGradient(0,-30,0,20);
+            gradient.addColorStop(0,'#00ffaa');
+            gradient.addColorStop(0.5,'#00dd88');
+            gradient.addColorStop(1,'#00aa66');
+            ctx.fillStyle = gradient;
+            ctx.shadowColor = '#00ff88';
+            ctx.shadowBlur = 35;
+            ctx.beginPath();
+            ctx.moveTo(0,-35);
+            ctx.lineTo(20,20);
+            ctx.lineTo(8,25);
+            ctx.lineTo(-8,25);
+            ctx.lineTo(-20,20);
+            ctx.fill();
+            ctx.restore();
+            
+            // Bullets v2
+            for(let b of game.bullets) {
+                ctx.save();
+                ctx.shadowColor = b.enemyBullet ? '#ff4444' : '#00ffff';
+                ctx.shadowBlur = b.enemyBullet ? 15 : 22;
+                ctx.fillStyle = b.enemyBullet ? '#ff6666' : '#00ffff';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.enemyBullet ? 3 : 4, 0, Math.PI*2);
+                ctx.fill();
+                ctx.restore();
+            }
+            
+            // Enemies + Powerups
+            for(let e of game.enemies) e.render();
+            particles.render();
+            
+            if(game.shake > 0) ctx.restore();
+            
+            // HUD
+            document.getElementById('score').textContent = game.score;
+            document.getElementById('kills').textContent = game.kills;
+            document.getElementById('level').textContent = game.level;
+        }
+
+        // ULTIMATE GAME LOOP v2
+        function loop() {
+            update();
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        // VICTORY SYSTEM
+        setInterval(() => {
+            if(game.kills >= 1000) {
+                document.getElementById('victory').style.display = 'block';
+                particles.explode(canvas.width/2, canvas.height/2, 500);
+            }
+        }, 1000);
+
+        // START EPIC GAME
+        game.ship.x = canvas.width/2;
+        game.ship.y = canvas.height*0.85;
+        loop();
+    </script>
+</body>
+</html>
